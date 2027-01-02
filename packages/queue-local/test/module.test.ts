@@ -174,6 +174,18 @@ describe("jobs", () => {
         await expect(job.waitUntilFinished()).resolves.toBe("done");
     });
 
+    test.each([Infinity, -Infinity, NaN])("a job with a delay of %s is refused", async delay => {
+        jest.useFakeTimers();
+        const queue = await setupQueue();
+        const callback = jest.fn(async () => {});
+        queue.createWorker(callback);
+
+        await expect(queue.add({ name: "test-job", delay })).rejects.toThrow("finite number");
+
+        await jest.advanceTimersByTimeAsync(1);
+        expect(callback).not.toHaveBeenCalled();
+    });
+
     test("a monthly job runs once at each scheduled date", async () => {
         const start = new Date(2020, 0, 1);
         const firstRun = new Date(2020, 1, 1);

@@ -54,7 +54,7 @@ export class QueueLocalModule implements IModule {
 const maxTimerDelay = 2_147_483_647;
 
 function scheduleJob(run: () => void, delay: number) {
-    if (delay <= maxTimerDelay || !Number.isFinite(delay)) {
+    if (delay <= maxTimerDelay) {
         setTimeout(run, delay);
         return;
     }
@@ -100,6 +100,10 @@ export class QueueLocalAdapter extends QueueAdapter {
             queue = {
                 name,
                 add: options => {
+                    if (options.delay !== undefined && !Number.isFinite(options.delay)) {
+                        return Promise.reject(new Error(`The delay of a job has to be a finite number of milliseconds, but it is ${options.delay}.`));
+                    }
+
                     let failed: (reason: any) => void;
                     let finished: (result: any) => void; 
                     const waitUntilFinished = new Promise<any>((resolve, reject) => {
